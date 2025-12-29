@@ -444,6 +444,15 @@ function updateDashboard(data) {
     const pressureStatus = getPressureStatus(data.pressure);
     const pressValueElement = document.getElementById('pressValue');
     pressValueElement.textContent = Math.round(data.pressure) + ' hPa';
+    // Update pressure bar visualization
+    const bar = document.getElementById('pressureBar');
+    if (bar) {
+        // 980 hPa = 0%, 1030 hPa = 100%
+        const min = 980, max = 1030;
+        let percent = ((data.pressure - min) / (max - min)) * 100;
+        percent = Math.max(0, Math.min(100, percent));
+        bar.style.width = percent + '%';
+    }
     
     // Update rain status
     updateRainStatus(data.rain);

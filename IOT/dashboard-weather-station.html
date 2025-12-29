@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UMT Weather Station | Advanced Visuals</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            --glass-bg: rgba(255, 255, 255, 0.65);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.5);
+            --card-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            --text-main: #2d3748;
+            --rain-color: #74ebd5;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-gradient);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-main);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* --- Animations --- */
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* --- Rain Animation Overlay (Hidden by default) --- */
+        .rain-layer {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            display: none; /* Toggled via JS */
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0)); 
+        }
+        
+        .rain-drop {
+            position: absolute;
+            background: rgba(0, 110, 255, 0.4);
+            width: 2px;
+            height: 15px;
+            top: -20px;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(100vh); }
+        }
+
+        /* --- Container --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: var(--glass-border);
+            box-shadow: var(--card-shadow);
+        }
+
+        h1 {
+            font-weight: 800;
+            font-size: 2.2rem;
+            background: -webkit-linear-gradient(#2b5876, #4e4376);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* --- Controls --- */
+        .control-panel {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn:hover { transform: scale(1.05); }
+        .btn:active { transform: scale(0.95); }
+
+        .btn-refresh { background: white; color: #4facfe; }
+        .btn-on { background: #00b894; color: white; }
+        .btn-off { background: #ff7675; color: white; }
+
+        /* --- Dashboard Grid --- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            border-radius: 30px;
+            padding: 20px;
+            text-align: center;
+            border: var(--glass-border);
+            box-shadow: var(--card-shadow);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 350px; /* Ensure space for charts */
+        }
+
+        .card:hover { transform: translateY(-10px); box-shadow: 0 15px 30px rgba(0,0,0,0.15); }
+
+        /* --- Weather Banner (Rain Status) --- */
+        .weather-banner {
+            grid-column: 1 / -1;
+            padding: 40px;
+            border-radius: 30px;
+            color: white;
+            transition: 0.5s;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .wb-clear {
+            background: linear-gradient(120deg, #f6d365 0%, #fda085 100%);
+            box-shadow: 0 10px 30px rgba(253, 160, 133, 0.4);
+        }
+
+        .wb-rain {
+            background: linear-gradient(120deg, #4facfe 0%, #00f2fe 100%);
+            box-shadow: 0 10px 30px rgba(79, 172, 254, 0.4);
+        }
+
+        .wb-content h2 { font-size: 2.5rem; margin-bottom: 5px; }
+        .wb-content p { font-size: 1.2rem; opacity: 0.9; }
+        
+        .wb-icon { font-size: 5rem; animation: float 3s ease-in-out infinite; }
+
+        /* --- Chart Containers --- */
+        .chart-container {
+            width: 100%;
+            height: 250px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card-label {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-top: -20px; /* Pull label closer to chart */
+            z-index: 2;
+        }
+
+        .card-subtext {
+            font-size: 0.9rem;
+            color: #718096;
+            margin-bottom: 10px;
+        }
+
+        /* --- Loading Overlay --- */
+        #loader {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(255,255,255,0.9);
+            z-index: 999;
+            display: flex; justify-content: center; align-items: center;
+            flex-direction: column;
+            transition: opacity 0.5s;
+        }
+        .spinner {
+            width: 50px; height: 50px;
+            border: 5px solid #f3f3f3; border-top: 5px solid #3498db;
+            border-radius: 50%; animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* --- Responsive --- */
+        @media (max-width: 768px) {
+            .weather-banner { flex-direction: column; text-align: center; gap: 20px; }
+            h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="rainEffect" class="rain-layer"></div>
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <p style="margin-top: 20px; font-weight: 500;">Connecting to UMT IoT Cloud...</p>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>CSM3313 Environmental Dashboard</h1>
+            <p>Group Project • Live Campus Data</p>
+        </header>
+
+        <div class="control-panel">
+            <button class="btn btn-refresh" onclick="refreshData()">
+                <span>🔄</span> Sync Data
+            </button>
+            <button class="btn btn-on" onclick="controlRainLED(1)">
+                <span>💡</span> Maintenance LED ON
+            </button>
+            <button class="btn btn-off" onclick="controlRainLED(0)">
+                <span>🚫</span> Maintenance LED OFF
+            </button>
+        </div>
+
+        <div class="dashboard-grid">
+            
+            <div id="rainCard" class="weather-banner wb-clear">
+                <div class="wb-content">
+                    <h2 id="rainText">Clear Skies</h2>
+                    <p id="rainSub">Hall Effect Sensor: Inactive</p>
+                    <p style="font-size: 0.8rem; margin-top: 10px;" id="updateTime">Last Update: --</p>
+                </div>
+                <div class="wb-icon" id="rainIcon">☀️</div>
+            </div>
+
+            <div class="card">
+                <div class="chart-container" id="chartTemp"></div>
+                <div class="card-label">Temperature</div>
+                <div class="card-subtext">BME280 Sensor</div>
+            </div>
+
+            <div class="card">
+                <div class="chart-container" id="chartHum"></div>
+                <div class="card-label">Humidity</div>
+                <div class="card-subtext">Relative Humidity</div>
+            </div>
+
+            <div class="card">
+                <div class="chart-container" id="chartPres"></div>
+                <div class="card-label">Pressure</div>
+                <div class="card-subtext">Atmospheric (hPa)</div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // ⚙️ CONFIGURATION - INSERT KEYS HERE
+        // ==========================================
+        const CONFIG = {
+            // Main Sensor Channel
+            CHANNEL_ID: 'YOUR_CHANNEL_ID',
+            READ_API_KEY: 'YOUR_READ_API_KEY',
+            
+            // LED Control Channel
+            LED_CHANNEL_ID: 'YOUR_LED_CHANNEL_ID',
+            LED_WRITE_API_KEY: 'YOUR_LED_WRITE_API_KEY',
+            
+            API_BASE: 'https://api.thingspeak.com'
+        };
+        // ==========================================
+
+        // Charts Instances
+        let chartT, chartH, chartP;
+
+        // --- 1. Init Charts (Empty) ---
+        function initCharts() {
+            // Options for Radial Bar (Temperature)
+            const tempOptions = createGaugeOptions('°C', '#ff7675', 0, 50);
+            chartT = new ApexCharts(document.querySelector("#chartTemp"), tempOptions);
+            chartT.render();
+
+            // Options for Radial Bar (Humidity)
+            const humOptions = createGaugeOptions('%', '#74ebd5', 0, 100);
+            chartH = new ApexCharts(document.querySelector("#chartHum"), humOptions);
+            chartH.render();
+
+            // Options for Radial Bar (Pressure)
+            // Pressure usually 900-1100, so we adjust range or show raw number
+            const presOptions = createGaugeOptions('hPa', '#a29bfe', 800, 1100);
+            chartP = new ApexCharts(document.querySelector("#chartPres"), presOptions);
+            chartP.render();
+        }
+
+        // Helper to create consistant gauge style
+        function createGaugeOptions(unit, color, min, max) {
+            return {
+                series: [0],
+                chart: { height: 280, type: 'radialBar', fontFamily: 'Outfit, sans-serif' },
+                plotOptions: {
+                    radialBar: {
+                        startAngle: -135, endAngle: 135,
+                        hollow: { size: '60%', background: 'transparent' },
+                        track: { background: 'rgba(0,0,0,0.05)' },
+                        dataLabels: {
+                            show: true,
+                            name: { show: false },
+                            value: {
+                                offsetY: 10, fontSize: '30px', fontWeight: 800, color: '#2d3748',
+                                formatter: function (val) { return val + unit; }
+                            }
+                        }
+                    }
+                },
+                fill: {
+                    type: 'gradient',
+                    gradient: { shade: 'dark', type: 'horizontal', gradientToColors: [color], stops: [0, 100] }
+                },
+                stroke: { lineCap: 'round' },
+                colors: [color],
+                labels: ['']
+            };
+        }
+
+        // --- 2. Data Fetching ---
+        async function refreshData() {
+            try {
+                // Build URL
+                const url = CONFIG.READ_API_KEY && CONFIG.READ_API_KEY !== 'YOUR_READ_API_KEY'
+                    ? `${CONFIG.API_BASE}/channels/${CONFIG.CHANNEL_ID}/feeds/last.json?api_key=${CONFIG.READ_API_KEY}`
+                    : `${CONFIG.API_BASE}/channels/${CONFIG.CHANNEL_ID}/feeds/last.json`;
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                // Parse Fields
+                const temp = parseFloat(data.field1 || 0).toFixed(1);
+                const hum = parseFloat(data.field2 || 0).toFixed(1);
+                const pres = parseFloat(data.field3 || 0).toFixed(0);
+                const rain = parseInt(data.field4 || 0);
+
+                // Update UI
+                updateDashboard(temp, hum, pres, rain, data.created_at);
+                
+                // Hide Loader
+                document.getElementById('loader').style.opacity = '0';
+                setTimeout(() => document.getElementById('loader').style.display = 'none', 500);
+
+            } catch (error) {
+                console.error("Fetch Error", error);
+                alert("Error fetching data. Check Console.");
+            }
+        }
+
+        // --- 3. UI Update Logic ---
+        function updateDashboard(temp, hum, pres, rain, timeStr) {
+            // Update Charts
+            chartT.updateSeries([temp]);
+            chartH.updateSeries([hum]);
+            
+            // Pressure is tricky for 0-100 gauge. 
+            // We map 950-1050 hPa to percentage for the visual bar, but show real value
+            let pPercent = ((pres - 900) / (1100 - 900)) * 100;
+            if(pPercent < 0) pPercent = 0; if(pPercent > 100) pPercent = 100;
+            
+            chartP.updateOptions({
+                series: [pPercent],
+                plotOptions: {
+                    radialBar: {
+                        dataLabels: {
+                            value: {
+                                formatter: function () { return pres + " hPa"; }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Update Rain Hero Card
+            const rainCard = document.getElementById('rainCard');
+            const rainText = document.getElementById('rainText');
+            const rainSub = document.getElementById('rainSub');
+            const rainIcon = document.getElementById('rainIcon');
+            const rainEffect = document.getElementById('rainEffect');
+
+            if (rain === 1) {
+                // Raining State
+                rainCard.className = "weather-banner wb-rain";
+                rainText.innerText = "Rain Detected";
+                rainSub.innerText = "Hall Effect Sensor: TRIGGERED";
+                rainIcon.innerText = "🌧️";
+                startRainEffect();
+            } else {
+                // Clear State
+                rainCard.className = "weather-banner wb-clear";
+                rainText.innerText = "Clear Conditions";
+                rainSub.innerText = "Hall Effect Sensor: Standing By";
+                rainIcon.innerText = "☀️";
+                stopRainEffect();
+            }
+
+            // Time
+            const date = new Date(timeStr);
+            document.getElementById('updateTime').innerText = "Last Update: " + date.toLocaleTimeString();
+        }
+
+        // --- 4. Rain Visual Effects ---
+        function startRainEffect() {
+            const container = document.getElementById('rainEffect');
+            if(container.style.display === 'block') return; // Already running
+            
+            container.style.display = 'block';
+            container.innerHTML = ''; // Clear old drops
+            
+            // Create 50 drops
+            for(let i=0; i<50; i++) {
+                const drop = document.createElement('div');
+                drop.className = 'rain-drop';
+                drop.style.left = Math.random() * 100 + 'vw';
+                drop.style.animationDuration = (Math.random() * 0.5 + 0.5) + 's';
+                drop.style.animationDelay = Math.random() * 2 + 's';
+                container.appendChild(drop);
+            }
+        }
+
+        function stopRainEffect() {
+            document.getElementById('rainEffect').style.display = 'none';
+        }
+
+        // --- 5. LED Control Logic ---
+        async function controlRainLED(state) {
+            const btns = document.querySelectorAll('.btn');
+            btns.forEach(b => b.style.opacity = "0.5");
+
+            try {
+                const url = `${CONFIG.API_BASE}/update?api_key=${CONFIG.LED_WRITE_API_KEY}&field4=${state}`;
+                await fetch(url);
+                alert(`Command Sent: LED ${state === 1 ? 'ON' : 'OFF'}`);
+            } catch (e) {
+                alert("Failed to send command.");
+            } finally {
+                btns.forEach(b => b.style.opacity = "1");
+            }
+        }
+
+        // --- Init ---
+        window.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            refreshData();
+            setInterval(refreshData, 30000); // 30s Auto Refresh
+        });
+
+    </script>
+</body>
+</html>
