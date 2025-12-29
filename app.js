@@ -503,8 +503,6 @@ function updateGauge(rainfall) {
     const gaugeFill = document.getElementById('gaugeFill');
     const gaugeValue = document.getElementById('gaugeValue');
     
-    console.log('Gauge Update - Rainfall:', rainfall, 'Percentage:', percentage);
-    
     if (gaugeFill) {
         gaugeFill.style.height = percentage + '%';
     }
