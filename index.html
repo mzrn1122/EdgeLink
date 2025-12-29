@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UMT Weather Station | IoT Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Rain Effect Overlay -->
+    <div id="rainEffect" class="rain-layer"></div>
+
+    <div class="container">
+        
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo-section">
+                    <div class="logo-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1>CSM3313 Environmental Dashboard</h1>
+                        <p class="subtitle">Group Project • Live Campus Data</p>
+                    </div>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="demo-badge">
+                    <span>🎮</span>
+                    <span>DEMO MODE</span>
+                </div>
+                <!-- Theme Toggle -->
+                <div class="theme-toggle" id="themeToggle" title="Toggle Theme">
+                    <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/>
+                        <line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/>
+                        <line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>
+                    <svg class="moon-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </div>
+                <div class="status-badge">
+                    <span class="status-dot"></span>
+                    <span>Live</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <button class="btn btn-primary" onclick="manualRefresh()">
+                <span>🔄</span> Generate New Data
+            </button>
+            <button class="btn btn-success" onclick="simulateRain(true)">
+                <span>🌧️</span> Simulate Rain
+            </button>
+            <button class="btn btn-danger" onclick="simulateRain(false)">
+                <span>☀️</span> Simulate Clear
+            </button>
+            <button class="btn btn-secondary" id="pauseBtn" onclick="toggleAutoUpdate()">
+                <span id="autoIcon">⏸️</span> <span id="autoText">Pause Auto</span>
+            </button>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            
+            <!-- Left Column -->
+            <div class="left-column">
+                
+                <!-- Weather Banner (Rain Status) -->
+                <div id="rainCard" class="weather-banner wb-clear">
+                    <div class="wb-content">
+                        <h2 id="rainText">Clear Skies</h2>
+                        <p id="rainSub">Hall Effect Sensor: Inactive</p>
+                        <div class="stats-container">
+                            <div class="stat-box">
+                                <div class="stat-label">Updates</div>
+                                <div class="stat-value" id="updateCount">0</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-label">Interval</div>
+                                <div class="stat-value">5s</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-label">Mode</div>
+                                <div class="stat-value">Demo</div>
+                            </div>
+                        </div>
+                        <p class="update-time" id="updateTime">Last Update: --</p>
+                    </div>
+                    <div class="wb-icon" id="rainIcon">☀️</div>
+                </div>
+
+                <!-- Environmental Data Cards -->
+                <div class="sensors-grid">
+                    <!-- Temperature Card -->
+                    <div class="card sensor-card">
+                        <div class="sensor-icon-container">
+                            <div class="thermometer-container">
+                                <div class="thermometer">
+                                    <div class="thermometer-bulb">
+                                        <div class="mercury-bulb"></div>
+                                    </div>
+                                    <div class="thermometer-tube">
+                                        <div class="mercury-tube" id="mercuryTube"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chart-container" id="chartTemp"></div>
+                        <div class="sensor-info">
+                            <div class="card-label">Temperature</div>
+                            <div class="card-value" id="tempValue">28.5°C</div>
+                            <div class="card-subtext">BME280 • 25-35°C</div>
+                        </div>
+                    </div>
+
+                    <!-- Humidity Card -->
+                    <div class="card sensor-card">
+                        <div class="sensor-icon-container">
+                            <div class="water-drop-container">
+                                <svg class="water-drop" viewBox="0 0 100 120">
+                                    <defs>
+                                        <linearGradient id="waterGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                            <stop offset="0%" style="stop-color:#4facfe;stop-opacity:1" />
+                                            <stop offset="100%" style="stop-color:#00f2fe;stop-opacity:1" />
+                                        </linearGradient>
+                                        <clipPath id="dropClip">
+                                            <path d="M50,10 Q70,40 70,70 Q70,95 50,95 Q30,95 30,70 Q30,40 50,10 Z"/>
+                                        </clipPath>
+                                    </defs>
+                                    <path class="drop-outline" d="M50,10 Q70,40 70,70 Q70,95 50,95 Q30,95 30,70 Q30,40 50,10 Z" 
+                                          fill="none" stroke="url(#waterGradient)" stroke-width="2"/>
+                                    <g clip-path="url(#dropClip)">
+                                        <rect class="water-fill" id="waterFill" x="0" y="0" width="100" height="120" fill="url(#waterGradient)"/>
+                                        <ellipse class="water-shine" cx="45" cy="40" rx="8" ry="12" fill="white" opacity="0.4"/>
+                                    </g>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="chart-container" id="chartHum"></div>
+                        <div class="sensor-info">
+                            <div class="card-label">Humidity</div>
+                            <div class="card-value" id="humidValue">75.2%</div>
+                            <div class="card-subtext">Relative • 60-90%</div>
+                        </div>
+                    </div>
+
+                    <!-- Pressure Card -->
+                    <div class="card sensor-card">
+                        <div class="sensor-icon-container">
+                            <div class="pressure-gauge-container">
+                                <svg class="pressure-gauge" viewBox="0 0 100 60">
+                                    <defs>
+                                        <linearGradient id="pressureGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" style="stop-color:#a855f7;stop-opacity:1" />
+                                            <stop offset="100%" style="stop-color:#ec4899;stop-opacity:1" />
+                                        </linearGradient>
+                                    </defs>
+                                    <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="rgba(168, 85, 247, 0.2)" stroke-width="8" stroke-linecap="round"/>
+                                    <path id="pressureArc" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="url(#pressureGradient)" stroke-width="8" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="63"/>
+                                    <line id="pressureNeedle" x1="50" y1="50" x2="50" y2="15" stroke="#a855f7" stroke-width="2" stroke-linecap="round"/>
+                                    <circle cx="50" cy="50" r="4" fill="#a855f7"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="chart-container" id="chartPres"></div>
+                        <div class="sensor-info">
+                            <div class="card-label">Pressure</div>
+                            <div class="card-value" id="pressValue">1013 hPa</div>
+                            <div class="card-subtext">Atmospheric • 1000-1020</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Temperature History Chart -->
+                <section class="card chart-card">
+                    <div class="card-header">
+                        <h2 class="card-title">Temperature History</h2>
+                        <div class="chart-legend">
+                            <span class="legend-item">Last 20 readings</span>
+                        </div>
+                    </div>
+                    <div class="chart-container-large">
+                        <canvas id="tempHistoryChart"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Rain Gauge -->
+            <div class="right-column">
+                
+                <!-- Rain Volume Gauge -->
+                <section class="card gauge-card">
+                    <h2 class="card-title">Rain Volume Gauge</h2>
+                    
+                    <div class="gauge-container">
+                        <div class="gauge-background">
+                            <div class="gauge-fill" id="gaugeFill">
+                                <div class="gauge-wave"></div>
+                            </div>
+                        </div>
+                        <div class="gauge-center">
+                            <div class="gauge-value" id="gaugeValue">0</div>
+                            <div class="gauge-unit">mm</div>
+                            <div class="gauge-label">Rainfall</div>
+                        </div>
+                    </div>
+
+                    <div class="gauge-stats">
+                        <div class="gauge-stat">
+                            <div class="gauge-stat-label">Today</div>
+                            <div class="gauge-stat-value" id="todayRain">0 mm</div>
+                        </div>
+                        <div class="gauge-stat">
+                            <div class="gauge-stat-label">This Hour</div>
+                            <div class="gauge-stat-value" id="hourRain">0 mm</div>
+                        </div>
+                        <div class="gauge-stat">
+                            <div class="gauge-stat-label">Peak Rate</div>
+                            <div class="gauge-stat-value" id="peakRate">0 mm/h</div>
+                        </div>
+                    </div>
+
+                    <div class="sensor-status">
+                        <div class="sensor-item">
+                            <span class="sensor-label">Hall Effect Sensor</span>
+                            <span class="sensor-badge" id="sensorBadge">Active</span>
+                        </div>
+                        <div class="sensor-item">
+                            <span class="sensor-label">Last Detection</span>
+                            <span class="sensor-time" id="lastDetection">--:--:--</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Rainfall Rate Chart -->
+                <section class="card chart-card">
+                    <div class="card-header">
+                        <h2 class="card-title">Rainfall Rate</h2>
+                        <div class="chart-legend">
+                            <span class="legend-item">mm/hour</span>
+                        </div>
+                    </div>
+                    <div class="chart-container-large">
+                        <canvas id="rainRateChart"></canvas>
+                    </div>
+                </section>
+
+                <!-- System Information -->
+                <section class="card info-card">
+                    <h2 class="card-title">System Information</h2>
+                    <div class="info-grid">
+                        <div class="info-row">
+                            <span class="info-label">Update Interval</span>
+                            <span class="info-value">5 seconds</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Total Updates</span>
+                            <span class="info-value" id="infoUpdateCount">0</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Last Update</span>
+                            <span class="info-value" id="lastUpdate">--:--:--</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Mode</span>
+                            <span class="info-value">Demo</span>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Universiti Malaysia Terengganu • CSM3313 Internet of Things • Rain Gauge Monitoring System</p>
+        </footer>
+
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

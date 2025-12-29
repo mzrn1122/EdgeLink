@@ -1,0 +1,932 @@
+/* ==========================================
+   DUAL THEME DESIGN SYSTEM
+   ========================================== */
+
+:root {
+    /* Light Theme (Default) */
+    --bg-primary: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    --bg-card: rgba(255, 255, 255, 0.75);
+    --bg-card-hover: rgba(255, 255, 255, 0.85);
+    --bg-stats: rgba(255, 255, 255, 0.3);
+    --text-primary: #2d3748;
+    --text-secondary: #718096;
+    --text-muted: #a0aec0;
+    --border-color: rgba(255, 255, 255, 0.5);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 8px 32px rgba(31, 38, 135, 0.12);
+    --shadow-lg: 0 15px 40px rgba(0, 0, 0, 0.15);
+    
+    /* Colors */
+    --color-primary: #4facfe;
+    --color-success: #10b981;
+    --color-danger: #ef4444;
+    --color-warning: #f59e0b;
+    
+    /* Sensor Colors */
+    --temp-color: #f5576c;
+    --humid-color: #4facfe;
+    --pressure-color: #a855f7;
+    
+    /* Gradients */
+    --gradient-rain: linear-gradient(120deg, #4facfe 0%, #00f2fe 100%);
+    --gradient-clear: linear-gradient(120deg, #f6d365 0%, #fda085 100%);
+    --gradient-purple: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    
+    /* Transitions */
+    --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Dark Theme */
+[data-theme="dark"] {
+    --bg-primary: linear-gradient(135deg, #1a1f2e 0%, #2d3748 100%);
+    --bg-card: rgba(30, 37, 48, 0.8);
+    --bg-card-hover: rgba(42, 52, 65, 0.9);
+    --bg-stats: rgba(26, 31, 41, 0.5);
+    --text-primary: #e4e6eb;
+    --text-secondary: #8b95a5;
+    --text-muted: #5c6672;
+    --border-color: rgba(139, 149, 165, 0.2);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 15px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* ==========================================
+   BASE STYLES
+   ========================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-primary);
+    background-size: 400% 400%;
+    animation: gradientBG 15s ease infinite;
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 20px;
+    overflow-x: hidden;
+    transition: all var(--transition-slow);
+}
+
+@keyframes gradientBG {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* ==========================================
+   RAIN OVERLAY
+   ========================================== */
+
+.rain-layer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+    display: none;
+}
+
+.rain-layer.active {
+    display: block;
+}
+
+.rain-drop {
+    position: absolute;
+    background: rgba(0, 110, 255, 0.4);
+    width: 2px;
+    height: 20px;
+    top: -20px;
+    animation: fall linear infinite;
+}
+
+@keyframes fall {
+    to { transform: translateY(100vh); }
+}
+
+/* ==========================================
+   CONTAINER
+   ========================================== */
+
+.container {
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+/* ==========================================
+   HEADER
+   ========================================== */
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding: 25px 30px;
+    background: var(--bg-card);
+    backdrop-filter: blur(12px);
+    border-radius: 24px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-md);
+    transition: all var(--transition-base);
+}
+
+.header-left {
+    flex: 1;
+}
+
+.logo-section {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.logo-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--gradient-purple);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+
+.header-left h1 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    background: var(--gradient-purple);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.demo-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--gradient-purple);
+    color: white;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    animation: pulse-badge 2s infinite;
+}
+
+@keyframes pulse-badge {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.85; transform: scale(1.02); }
+}
+
+/* Theme Toggle */
+.theme-toggle {
+    width: 50px;
+    height: 50px;
+    background: #4a5568;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    position: relative;
+    overflow: hidden;
+}
+
+.theme-toggle:hover {
+    transform: scale(1.1);
+    box-shadow: var(--shadow-md);
+}
+
+.sun-icon,
+.moon-icon {
+    position: absolute;
+    color: white;
+    transition: all var(--transition-base);
+}
+
+.sun-icon {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+}
+
+.moon-icon {
+    opacity: 0;
+    transform: rotate(180deg) scale(0);
+}
+
+[data-theme="dark"] .sun-icon {
+    opacity: 0;
+    transform: rotate(-180deg) scale(0);
+}
+
+[data-theme="dark"] .moon-icon {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+}
+
+[data-theme="dark"] .theme-toggle {
+    background: var(--gradient-purple);
+}
+
+.status-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: rgba(59, 130, 246, 0.1);
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-primary);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--color-primary);
+    border-radius: 50%;
+    animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+/* ==========================================
+   CONTROL PANEL
+   ========================================== */
+
+.control-panel {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+}
+
+.btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 28px;
+    border: none;
+    border-radius: 50px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    box-shadow: var(--shadow-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.btn:active {
+    transform: translateY(0);
+}
+
+.btn-primary {
+    background: white;
+    color: var(--color-primary);
+}
+
+.btn-success {
+    background: var(--color-success);
+    color: white;
+}
+
+.btn-danger {
+    background: var(--color-danger);
+    color: white;
+}
+
+.btn-secondary {
+    background: var(--gradient-purple);
+    color: white;
+}
+
+[data-theme="dark"] .btn-primary {
+    background: rgba(79, 172, 254, 0.2);
+    color: var(--color-primary);
+    border: 1px solid rgba(79, 172, 254, 0.3);
+}
+
+/* ==========================================
+   MAIN GRID
+   ========================================== */
+
+.main-grid {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 25px;
+}
+
+.left-column,
+.right-column {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+/* ==========================================
+   CARDS
+   ========================================== */
+
+.card {
+    background: var(--bg-card);
+    backdrop-filter: blur(12px);
+    border-radius: 30px;
+    padding: 25px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-md);
+    transition: all var(--transition-base);
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+    background: var(--bg-card-hover);
+}
+
+.card-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 20px;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+/* ==========================================
+   WEATHER BANNER
+   ========================================== */
+
+.weather-banner {
+    padding: 40px;
+    border-radius: 30px;
+    color: white;
+    transition: all var(--transition-slow);
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.wb-clear {
+    background: var(--gradient-clear);
+    box-shadow: 0 10px 30px rgba(253, 160, 133, 0.4);
+}
+
+.wb-rain {
+    background: var(--gradient-rain);
+    box-shadow: 0 10px 30px rgba(79, 172, 254, 0.4);
+}
+
+.wb-content h2 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin-bottom: 10px;
+}
+
+.wb-content p {
+    font-size: 1.15rem;
+    opacity: 0.95;
+}
+
+.wb-icon {
+    font-size: 5rem;
+    animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-15px); }
+}
+
+.stats-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-top: 25px;
+    padding: 20px;
+    background: var(--bg-stats);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+}
+
+.stat-box {
+    text-align: center;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    opacity: 0.85;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-value {
+    font-size: 1.3rem;
+    font-weight: 800;
+}
+
+.update-time {
+    font-size: 0.85rem;
+    margin-top: 15px;
+    opacity: 0.85;
+}
+
+/* ==========================================
+   SENSORS GRID
+   ========================================== */
+
+.sensors-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.sensor-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 350px;
+    padding: 20px;
+}
+
+.sensor-info {
+    width: 100%;
+    margin-top: 15px;
+}
+
+.card-label {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+}
+
+.card-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    margin-bottom: 5px;
+}
+
+.card-subtext {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+/* ==========================================
+   SENSOR ANIMATIONS
+   ========================================== */
+
+.sensor-icon-container {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 15px;
+}
+
+/* Thermometer */
+.thermometer-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.thermometer {
+    width: 30px;
+    height: 70px;
+    position: relative;
+}
+
+.thermometer-bulb {
+    width: 30px;
+    height: 30px;
+    background: rgba(245, 87, 108, 0.2);
+    border: 3px solid var(--temp-color);
+    border-radius: 50%;
+    position: absolute;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mercury-bulb {
+    width: 18px;
+    height: 18px;
+    background: var(--temp-color);
+    border-radius: 50%;
+    animation: pulse-mercury 2s ease-in-out infinite;
+}
+
+.thermometer-tube {
+    width: 8px;
+    height: 45px;
+    background: rgba(245, 87, 108, 0.1);
+    border: 2px solid var(--temp-color);
+    border-bottom: none;
+    border-radius: 4px 4px 0 0;
+    position: absolute;
+    bottom: 15px;
+    left: 11px;
+    overflow: hidden;
+}
+
+.mercury-tube {
+    width: 100%;
+    height: 0%;
+    background: linear-gradient(to top, var(--temp-color), rgba(245, 87, 108, 0.6));
+    position: absolute;
+    bottom: 0;
+    transition: height 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes pulse-mercury {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+/* Water Drop */
+.water-drop-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.water-drop {
+    width: 60px;
+    height: 70px;
+    filter: drop-shadow(0 4px 8px rgba(79, 172, 254, 0.3));
+}
+
+.water-fill {
+    transition: y 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.water-shine {
+    animation: shine-pulse 2s ease-in-out infinite;
+}
+
+@keyframes shine-pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.7; }
+}
+
+/* Pressure Gauge */
+.pressure-gauge-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.pressure-gauge {
+    width: 100px;
+    height: 60px;
+    display: none; /* Hide SVG overlay to prevent animation conflicts */
+}
+
+#pressureArc {
+    transition: stroke-dashoffset 800ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#pressureNeedle {
+    transform-origin: 50px 50px;
+    transition: transform 800ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==========================================
+   CHARTS
+   ========================================== */
+
+.chart-container {
+    width: 100%;
+    height: 180px;
+    margin: 10px 0;
+}
+
+.chart-container-large {
+    height: 220px;
+    position: relative;
+}
+
+.chart-legend {
+    display: flex;
+    gap: 15px;
+}
+
+.legend-item {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+/* ==========================================
+   RAIN GAUGE
+   ========================================== */
+
+.gauge-container {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    margin: 25px auto;
+}
+
+.gauge-background {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: var(--bg-stats);
+    border-radius: 50%;
+    border: 8px solid var(--border-color);
+    overflow: hidden;
+}
+
+.gauge-fill {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 0%;
+    background: var(--gradient-rain);
+    transition: height 800ms cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+.gauge-wave {
+    position: absolute;
+    top: -20px;
+    left: -50%;
+    width: 200%;
+    height: 40px;
+    background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+    animation: wave 3s linear infinite;
+}
+
+@keyframes wave {
+    0% { transform: translateX(0) translateY(0); }
+    50% { transform: translateX(-25%) translateY(-5px); }
+    100% { transform: translateX(-50%) translateY(0); }
+}
+
+.gauge-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    z-index: 10;
+}
+
+.gauge-value {
+    font-size: 3.5rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1;
+}
+
+.gauge-unit {
+    font-size: 1.25rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.gauge-label {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 5px;
+}
+
+.gauge-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.gauge-stat {
+    text-align: center;
+    padding: 15px;
+    background: var(--bg-stats);
+    border-radius: 12px;
+}
+
+.gauge-stat-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+}
+
+.gauge-stat-value {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+/* ==========================================
+   SENSOR STATUS
+   ========================================== */
+
+.sensor-status {
+    margin-top: 25px;
+    padding: 15px;
+    background: var(--bg-stats);
+    border-radius: 12px;
+}
+
+.sensor-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+}
+
+.sensor-item:not(:last-child) {
+    border-bottom: 1px solid var(--border-color);
+}
+
+.sensor-label {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.sensor-badge {
+    padding: 4px 12px;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-success);
+}
+
+.sensor-time {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-family: 'Courier New', monospace;
+}
+
+/* ==========================================
+   INFO GRID
+   ========================================== */
+
+.info-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+}
+
+.info-row:not(:last-child) {
+    border-bottom: 1px solid var(--border-color);
+}
+
+.info-label {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+.info-value {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* ==========================================
+   FOOTER
+   ========================================== */
+
+.footer {
+    margin-top: 40px;
+    padding: 25px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    background: var(--bg-card);
+    backdrop-filter: blur(12px);
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+   ========================================== */
+
+@media (max-width: 1200px) {
+    .main-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .sensors-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    body {
+        padding: 15px;
+    }
+    
+    .header {
+        flex-direction: column;
+        gap: 20px;
+        text-align: center;
+    }
+    
+    .header-left h1 {
+        font-size: 1.4rem;
+    }
+    
+    .sensors-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .weather-banner {
+        flex-direction: column;
+        text-align: center;
+        gap: 20px;
+    }
+    
+    .wb-content h2 {
+        font-size: 2rem;
+    }
+    
+    .stats-container {
+        grid-template-columns: 1fr;
+    }
+    
+    .control-panel {
+        flex-direction: column;
+    }
+    
+    .btn {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .gauge-container {
+        width: 220px;
+        height: 220px;
+    }
+    
+    .gauge-value {
+        font-size: 2.5rem;
+    }
+    
+    .gauge-stats {
+        grid-template-columns: 1fr;
+    }
+}
