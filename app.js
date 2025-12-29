@@ -12,7 +12,12 @@ const CONFIG = {
     HUMID_MAX: 90,
     PRESSURE_MIN: 1000,
     PRESSURE_MAX: 1020,
-    RAIN_PROBABILITY: 50, // 50% chance of rain for testing (increased from 20)
+    
+    // Pressure Visual Range (for gauge display)
+    PRESSURE_VISUAL_MIN: 900,
+    PRESSURE_VISUAL_MAX: 1150,
+    
+    RAIN_PROBABILITY: 20,
     MAX_RAINFALL: 100,
     
     // Chart Settings
@@ -52,7 +57,6 @@ let todayRain = 0;
 let hourRain = 0;
 let peakRate = 0;
 let lastRainTime = null;
-let simulatedRainState = null; // For manual rain simulation
 
 // ==========================================
 // THEME MANAGEMENT
@@ -117,24 +121,22 @@ function updateChartColors() {
 // ==========================================
 function initCharts() {
     // ApexCharts - Radial Gauges
-    const tempOptions = createGaugeOptions('°C', '#ff7675', CONFIG.TEMP_MIN, CONFIG.TEMP_MAX);
+    const tempOptions = createGaugeOptions('°C', '#ff7675');
     chartT = new ApexCharts(document.querySelector("#chartTemp"), tempOptions);
     chartT.render();
 
-    const humOptions = createGaugeOptions('%', '#74ebd5', CONFIG.HUMID_MIN, CONFIG.HUMID_MAX);
+    const humOptions = createGaugeOptions('%', '#74ebd5');
     chartH = new ApexCharts(document.querySelector("#chartHum"), humOptions);
     chartH.render();
 
-    const presOptions = createGaugeOptions('hPa', '#a29bfe', CONFIG.PRESSURE_MIN, CONFIG.PRESSURE_MAX);
-    chartP = new ApexCharts(document.querySelector("#chartPres"), presOptions);
-    chartP.render();
+    // Removed air pressure meter visual (gauge)
     
     // Chart.js - Line & Bar Charts
     initTempHistoryChart();
     initRainRateChart();
 }
 
-function createGaugeOptions(unit, color, minVal, maxVal) {
+function createGaugeOptions(unit, color) {
     const textColor = getComputedStyle(document.documentElement)
         .getPropertyValue('--text-primary').trim();
     
@@ -144,7 +146,7 @@ function createGaugeOptions(unit, color, minVal, maxVal) {
             height: 180,
             type: 'radialBar',
             fontFamily: 'Outfit, sans-serif',
-            animations: { enabled: true, easing: 'easeinout', speed: 800, dynamicAnimation: { enabled: true, speed: 800 } }
+            animations: { enabled: true, easing: 'easeinout', speed: 800 }
         },
         plotOptions: {
             radialBar: {
@@ -176,11 +178,56 @@ function createGaugeOptions(unit, color, minVal, maxVal) {
         },
         stroke: { lineCap: 'round' },
         colors: [color],
-        labels: [''],
-        yaxis: {
-            min: minVal,
-            max: maxVal
-        }
+        labels: ['']
+    };
+}
+
+function createPressureGaugeOptions() {
+    const textColor = getComputedStyle(document.documentElement)
+        .getPropertyValue('--text-primary').trim();
+    
+    return {
+        series: [0],
+        chart: { 
+            height: 180,
+            type: 'radialBar',
+            fontFamily: 'Outfit, sans-serif',
+            animations: { enabled: true, easing: 'easeinout', speed: 800 }
+        },
+        plotOptions: {
+            radialBar: {
+                startAngle: -135,
+                endAngle: 135,
+                hollow: { size: '65%', background: 'transparent' },
+                track: { background: 'rgba(0,0,0,0.05)', strokeWidth: '100%' },
+                dataLabels: {
+                    show: true,
+                    name: { show: false },
+                    value: {
+                        offsetY: 5,
+                        fontSize: '22px',
+                        fontWeight: 800,
+                        color: textColor,
+                        formatter: function(val) {
+                            // Display actual pressure value, not percentage
+                            return Math.round(val) + ' hPa';
+                        }
+                    }
+                }
+            }
+        },
+        fill: {
+            type: 'gradient',
+            gradient: { 
+                shade: 'dark', 
+                type: 'horizontal', 
+                gradientToColors: ['#a29bfe'], 
+                stops: [0, 100] 
+            }
+        },
+        stroke: { lineCap: 'round' },
+        colors: ['#a29bfe'],
+        labels: ['']
     };
 }
 
@@ -320,18 +367,9 @@ function generateSensorData() {
     const pressureChange = (Math.random() - 0.5) * 2;
     currentPressure = clamp(currentPressure + pressureChange, CONFIG.PRESSURE_MIN, CONFIG.PRESSURE_MAX);
     
-    // Rain detection with state changes (auto mode)
-    if (simulatedRainState !== null) {
-        // Use manually simulated rain state
-        currentRainState = simulatedRainState;
-    } else if (currentRainState === -1) {
-        // Initial state - determine if it's raining
+    // Rain detection (auto mode)
+    if (currentRainState === -1) {
         currentRainState = Math.random() * 100 < CONFIG.RAIN_PROBABILITY ? 1 : 0;
-    } else {
-        // Change rain state with a small probability (10% chance to change state each update)
-        if (Math.random() * 100 < 10) {
-            currentRainState = currentRainState === 1 ? 0 : 1;
-        }
     }
     
     // Calculate rainfall
@@ -371,23 +409,41 @@ function clamp(value, min, max) {
 }
 
 // ==========================================
+// PRESSURE STATUS HELPER
+// ==========================================
+function getPressureStatus(pressure) {
+    if (pressure < 1009) {
+        return { status: 'Low', class: 'low', color: '#ef4444', text: 'Clouds, rain, wind' };
+    } else if (pressure >= 1009 && pressure <= 1022) {
+        return { status: 'Normal', class: 'normal', color: '#10b981', text: 'Fair weather' };
+    } else {
+        return { status: 'High', class: 'high', color: '#3b82f6', text: 'Clear skies, calm' };
+    }
+}
+
+// ==========================================
 // UI UPDATES
 // ==========================================
 function updateDashboard(data) {
     // Update ApexCharts gauges
     chartT.updateSeries([data.temperature]);
     chartH.updateSeries([data.humidity]);
-    chartP.updateSeries([data.pressure]);
+    
+    // Removed air pressure meter visual (gauge)
     
     // Update sensor animations
     updateThermometer(data.temperature);
     updateWaterDrop(data.humidity);
-    // Removed updatePressureGauge to prevent double animation conflict
+    updatePressureGauge(data.pressure);
     
     // Update sensor value displays
     document.getElementById('tempValue').textContent = data.temperature.toFixed(1) + '°C';
     document.getElementById('humidValue').textContent = data.humidity.toFixed(1) + '%';
-    document.getElementById('pressValue').textContent = Math.round(data.pressure) + ' hPa';
+    
+    // Update pressure value with status
+    const pressureStatus = getPressureStatus(data.pressure);
+    const pressValueElement = document.getElementById('pressValue');
+    pressValueElement.textContent = Math.round(data.pressure) + ' hPa';
     
     // Update rain status
     updateRainStatus(data.rain);
@@ -481,19 +537,24 @@ function updateWaterDrop(humid) {
 }
 
 function updatePressureGauge(pres) {
-    const percentage = ((pres - CONFIG.PRESSURE_MIN) / (CONFIG.PRESSURE_MAX - CONFIG.PRESSURE_MIN)) * 100;
+    // Map pressure to visual range (900-1150 hPa) for proper gauge display
+    const percentage = ((pres - CONFIG.PRESSURE_VISUAL_MIN) / 
+        (CONFIG.PRESSURE_VISUAL_MAX - CONFIG.PRESSURE_VISUAL_MIN)) * 100;
+    
+    // Clamp percentage between 0-100
+    const clampedPercentage = Math.max(0, Math.min(100, percentage));
     
     // Update arc
     const arc = document.getElementById('pressureArc');
     if (arc) {
-        const dashOffset = 126 - (126 * percentage / 100);
+        const dashOffset = 126 - (126 * clampedPercentage / 100);
         arc.style.strokeDashoffset = dashOffset;
     }
     
     // Update needle
     const needle = document.getElementById('pressureNeedle');
     if (needle) {
-        const angle = -135 + (270 * percentage / 100);
+        const angle = -135 + (270 * clampedPercentage / 100);
         needle.style.transform = `rotate(${angle}deg)`;
     }
 }
@@ -503,22 +564,8 @@ function updateGauge(rainfall) {
     const gaugeFill = document.getElementById('gaugeFill');
     const gaugeValue = document.getElementById('gaugeValue');
     
-    if (gaugeFill) {
-        gaugeFill.style.height = percentage + '%';
-    }
-    if (gaugeValue) {
-        gaugeValue.textContent = rainfall.toFixed(1);
-    }
-    
-    // Add visual feedback when rainfall is active
-    const gaugeContainer = document.querySelector('.gauge-background');
-    if (gaugeContainer) {
-        if (percentage > 0) {
-            gaugeContainer.style.boxShadow = '0 0 15px rgba(79, 172, 254, 0.3)';
-        } else {
-            gaugeContainer.style.boxShadow = 'none';
-        }
-    }
+    if (gaugeFill) gaugeFill.style.height = percentage + '%';
+    if (gaugeValue) gaugeValue.textContent = rainfall.toFixed(1);
 }
 
 // ==========================================
@@ -609,7 +656,7 @@ function manualRefresh() {
 }
 
 function simulateRain(isRaining) {
-    simulatedRainState = isRaining ? 1 : 0;
+    currentRainState = isRaining ? 1 : 0;
     console.log('🎮 Simulating:', isRaining ? 'RAIN' : 'CLEAR');
     refreshData();
 }
@@ -672,6 +719,7 @@ window.addEventListener('DOMContentLoaded', () => {
     
     console.log('✅ Dashboard Ready!');
     console.log('⏱️ Auto-update interval: 5 seconds');
+    console.log('📊 Pressure range: 1000-1020 hPa (mapped to 900-1150 visual range)');
 });
 
 window.addEventListener('beforeunload', () => {
